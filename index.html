@@ -2,8 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Genesis Detailing — Technician Performance Reporting</title>
+
+<!-- PWA: installable web app -->
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#16384a" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Genesis Reports" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
 <style>
   :root {
     --bg: #0f1419;
@@ -105,6 +115,7 @@
     <button data-tab="monthly">📈 Monthly Report</button>
     <button data-tab="log">🗂️ All Entries</button>
     <button data-tab="settings">⚙️ Settings</button>
+    <button id="installBtn" class="noprint" style="display:none;margin-left:auto;background:var(--green);color:#03141d;border-color:var(--green);font-weight:600">⬇️ Install App</button>
   </nav>
 
   <!-- ENTRY ------------------------------------------------------------- -->
@@ -935,6 +946,32 @@ $('loadSample').addEventListener('click', loadSample);
 $('wipeAll').addEventListener('click', wipeAll);
 $('saveSettings').addEventListener('click', saveSettings);
 $('resetSettings').addEventListener('click', () => { setCfg(Object.assign({}, DEFAULTS)); loadSettingsUI(); refreshAll(); });
+
+/* ============================================================================
+   PWA — service worker + install prompt
+============================================================================ */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW registration failed:', err));
+  });
+}
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  $('installBtn').style.display = '';
+});
+$('installBtn').addEventListener('click', async () => {
+  if (!deferredPrompt) {
+    alert('To install: on iPhone use Safari → Share → "Add to Home Screen". On desktop Chrome use the install icon in the address bar.');
+    return;
+  }
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  $('installBtn').style.display = 'none';
+});
+window.addEventListener('appinstalled', () => { $('installBtn').style.display = 'none'; });
 
 /* ---- init ------------------------------------------------------------- */
 clearForm();

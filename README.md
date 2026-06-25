@@ -5,9 +5,51 @@ each technician's daily production numbers and instantly get a complete
 report on **profitability, productivity, labor efficiency, and performance
 trends** — daily, weekly, and monthly.
 
-There is **nothing to install**. It's a single HTML file that runs in any
-browser. All data is stored privately in your browser (localStorage); nothing
-is uploaded anywhere.
+It runs as an **installable web app (PWA)**: open it at a URL, use it on your
+phone or laptop, "install" it to your home screen, and it even works offline.
+All data is stored privately in your browser (localStorage); nothing is
+uploaded anywhere.
+
+---
+
+## Run it as a web app
+
+You have three easy options, in order of "most like a real app":
+
+### A) Host it on GitHub Pages (recommended — gives you a permanent URL)
+
+A deploy workflow is already included (`.github/workflows/deploy-pages.yml`).
+One-time setup:
+
+1. In GitHub, go to **Settings → Pages**.
+2. Under **Build and deployment → Source**, choose **GitHub Actions**.
+3. Push/merge this branch (the workflow also runs on the development branch).
+   When it finishes, your app is live at:
+   `https://nickbag57.github.io/detail-pro-crm/`
+
+After that, every push redeploys automatically. Open the URL on your phone and
+tap **⬇️ Install App** (or Safari **Share → Add to Home Screen**) to put it on
+your home screen like a native app.
+
+> The repo must be allowed to use Pages (public repos always can; private repos
+> need a plan that includes Pages). If Pages is private/disabled, use option B.
+
+### B) Drag-and-drop host (no GitHub settings)
+
+Go to **app.netlify.com/drop** (or Cloudflare Pages) and drag the project
+folder in. You get an instant public URL with the same install experience.
+
+### C) Just open the file
+
+Double-click **`index.html`**. It works fully offline as a local app — the only
+thing you lose is a shareable URL and phone-install.
+
+### Installing to your phone / desktop
+
+- **Android / Chrome / Edge:** tap **⬇️ Install App** in the top bar, or the
+  install icon in the address bar.
+- **iPhone / iPad (Safari):** **Share → Add to Home Screen**.
+- Once installed it opens full-screen, has its own icon, and works offline.
 
 ---
 
@@ -150,7 +192,11 @@ labor %, and vehicles/day — each shown with direction and % change.
 | File | Purpose |
 |---|---|
 | `index.html` | The entire application (UI + calculation engine). |
-| `README.md` | This document — usage, assumptions, and all formulas. |
+| `manifest.webmanifest` | PWA metadata (name, icons, theme) so it installs as an app. |
+| `sw.js` | Service worker — caches the app shell for offline use. |
+| `icons/` | App icons (192/512 + Apple touch icon). |
+| `.github/workflows/deploy-pages.yml` | Auto-deploys to GitHub Pages. |
+| `README.md` | This document — usage, deploy, assumptions, and all formulas. |
 
 The calculation engine lives in the `calc()` function inside `index.html`, with
 weekly/monthly views reusing the **same** engine on aggregated totals so every
