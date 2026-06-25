@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Genesis Detailing — Technician Performance Reporting</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --panel: #1a2230;
+    --panel-2: #222d3d;
+    --line: #2f3d50;
+    --text: #e6edf3;
+    --muted: #93a1b1;
+    --accent: #29b6f6;
+    --green: #3ecf8e;
+    --amber: #f5b945;
+    --red: #f2616a;
+    --shadow: 0 2px 10px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  header {
+    background: linear-gradient(135deg, #11202e, #16384a);
+    padding: 22px 26px; border-bottom: 1px solid var(--line);
+  }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: .3px; }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 20px; }
+  nav { display: flex; gap: 6px; flex-wrap: wrap; margin: 18px 0; }
+  nav button {
+    background: var(--panel); color: var(--muted); border: 1px solid var(--line);
+    padding: 9px 16px; border-radius: 8px; cursor: pointer; font-size: 14px;
+  }
+  nav button.active { background: var(--accent); color: #03141d; border-color: var(--accent); font-weight: 600; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 18px; box-shadow: var(--shadow); }
+  .panel h2 { margin: 0 0 14px; font-size: 17px; }
+  .panel h3 { margin: 18px 0 8px; font-size: 14px; color: var(--accent); text-transform: uppercase; letter-spacing: .5px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%; background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
+    padding: 9px 11px; border-radius: 7px; font-size: 14px; font-family: inherit;
+  }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
+  .grid { display: grid; gap: 12px; }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g3 { grid-template-columns: 1fr 1fr 1fr; }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 720px) { .g2,.g3,.g4 { grid-template-columns: 1fr; } }
+  .btn { background: var(--accent); color: #03141d; border: none; padding: 11px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; }
+  .btn.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
+  .btn.danger { background: transparent; color: var(--red); border: 1px solid var(--red); }
+  .row-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .4px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .pill.good { background: rgba(62,207,142,.15); color: var(--green); }
+  .pill.warn { background: rgba(245,185,69,.15); color: var(--amber); }
+  .pill.bad { background: rgba(242,97,106,.15); color: var(--red); }
+  /* Report card */
+  .report { background: #0c1118; border: 1px solid var(--line); border-radius: 12px; padding: 0; overflow: hidden; }
+  .report .rhead { background: linear-gradient(135deg,#15293a,#1d4257); padding: 18px 22px; }
+  .report .rhead h2 { margin: 0; font-size: 18px; }
+  .report .rhead .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .report .rbody { padding: 18px 22px; }
+  .section-title { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--accent); margin: 16px 0 8px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+  .section-title:first-child { margin-top: 0; }
+  .kv { display: flex; justify-content: space-between; padding: 5px 0; font-size: 14px; }
+  .kv .k { color: var(--muted); }
+  .kv .v { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .commentary li { margin: 6px 0; }
+  .scorebig { font-size: 42px; font-weight: 800; line-height: 1; }
+  .scorewrap { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .help { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .empty { color: var(--muted); text-align: center; padding: 30px; }
+  details summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+  .footnote { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  @media print {
+    nav, header, .noprint { display: none !important; }
+    body { background: #fff; color: #000; }
+    .report, .report .rbody, #monthlyReport, #weeklyReport { background: #fff !important; color:#000 !important; border:1px solid #ccc; }
+    .report .rhead { background:#eee !important; }
+    .section-title, .report .rhead h2 { color:#000 !important; }
+    .kv .k, .muted, .help { color:#444 !important; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Genesis Detailing — Technician Performance Reporting</h1>
+  <p>Enter daily production numbers → instant profitability, productivity &amp; labor-efficiency reports.</p>
+</header>
+
+<div class="wrap">
+  <nav>
+    <button data-tab="entry" class="active">➕ Daily Entry</button>
+    <button data-tab="daily">📋 Daily Report</button>
+    <button data-tab="weekly">📅 Weekly Report</button>
+    <button data-tab="monthly">📈 Monthly Report</button>
+    <button data-tab="log">🗂️ All Entries</button>
+    <button data-tab="settings">⚙️ Settings</button>
+  </nav>
+
+  <!-- ENTRY ------------------------------------------------------------- -->
+  <section id="tab-entry">
+    <div class="panel">
+      <h2>Enter Daily Numbers</h2>
+      <p class="help">Fill in the day's numbers for one technician and press <b>Save &amp; Generate Report</b>. Everything is stored in this browser. Tip: you can also <b>paste a row</b> of tab/comma-separated numbers into the box at the bottom.</p>
+
+      <h3>Identity</h3>
+      <div class="grid g2">
+        <div><label>Technician Name</label><input id="f-name" placeholder="e.g. Marcus" /></div>
+        <div><label>Date</label><input id="f-date" type="date" /></div>
+      </div>
+
+      <h3>Production</h3>
+      <div class="grid g3">
+        <div><label>Vehicles Completed</label><input id="f-vehicles" type="number" min="0" step="1" placeholder="6" /></div>
+        <div><label>Revenue Generated ($)</label><input id="f-revenue" type="number" min="0" step="0.01" placeholder="630" /></div>
+        <div><label>Tips Paid ($)</label><input id="f-tips" type="number" min="0" step="0.01" placeholder="0" /></div>
+      </div>
+
+      <h3>Labor</h3>
+      <div class="grid g4">
+        <div><label>Hours Worked</label><input id="f-hours" type="number" min="0" step="0.25" placeholder="8" /></div>
+        <div><label>Regular Hours</label><input id="f-reg" type="number" min="0" step="0.25" placeholder="8" /></div>
+        <div><label>Overtime Hours</label><input id="f-ot" type="number" min="0" step="0.25" placeholder="0" /></div>
+        <div><label>Total Pay for Day ($)</label><input id="f-pay" type="number" min="0" step="0.01" placeholder="180" /></div>
+      </div>
+
+      <h3>Notes (optional)</h3>
+      <textarea id="f-notes" rows="2" placeholder="Anything notable about the day…"></textarea>
+
+      <div class="row-btns">
+        <button class="btn" id="saveBtn">Save &amp; Generate Report</button>
+        <button class="btn secondary" id="clearForm">Clear Form</button>
+        <span id="editingNote" class="help" style="align-self:center"></span>
+      </div>
+
+      <details style="margin-top:18px">
+        <summary>Paste a row instead (Name, Date, Vehicles, Revenue, Hours, RegHrs, OTHrs, Pay, Tips)</summary>
+        <p class="help">Order: <code>Name, Date(YYYY-MM-DD), Vehicles, Revenue, Hours, RegHours, OTHours, Pay, Tips</code>. Comma OR tab separated. Example:<br>
+        <code>Marcus, 2026-06-25, 6, 630, 8, 8, 0, 180, 40</code></p>
+        <textarea id="pasteBox" rows="2" placeholder="Marcus, 2026-06-25, 6, 630, 8, 8, 0, 180, 40"></textarea>
+        <div class="row-btns"><button class="btn secondary" id="pasteBtn">Load Pasted Row into Form</button></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- DAILY REPORT ------------------------------------------------------ -->
+  <section id="tab-daily" hidden>
+    <div class="panel noprint">
+      <h2>Daily Report</h2>
+      <div class="grid g2">
+        <div><label>Pick an entry</label><select id="dailySelect"></select></div>
+        <div style="align-self:end"><button class="btn secondary" onclick="window.print()">🖨️ Print / Save PDF</button></div>
+      </div>
+    </div>
+    <div id="dailyReport"></div>
+  </section>
+
+  <!-- WEEKLY ------------------------------------------------------------ -->
+  <section id="tab-weekly" hidden>
+    <div class="panel noprint">
+      <h2>Weekly Report</h2>
+      <div class="grid g3">
+        <div><label>Week starting (Mon)</label><input id="weekStart" type="date" /></div>
+        <div><label>Technician</label><select id="weekTech"><option value="">All technicians</option></select></div>
+        <div style="align-self:end"><button class="btn secondary" onclick="window.print()">🖨️ Print / Save PDF</button></div>
+      </div>
+    </div>
+    <div id="weeklyReport"></div>
+  </section>
+
+  <!-- MONTHLY ----------------------------------------------------------- -->
+  <section id="tab-monthly" hidden>
+    <div class="panel noprint">
+      <h2>Monthly Report</h2>
+      <div class="grid g3">
+        <div><label>Month</label><input id="monthPick" type="month" /></div>
+        <div><label>Technician</label><select id="monthTech"><option value="">All technicians</option></select></div>
+        <div style="align-self:end"><button class="btn secondary" onclick="window.print()">🖨️ Print / Save PDF</button></div>
+      </div>
+    </div>
+    <div id="monthlyReport"></div>
+  </section>
+
+  <!-- LOG --------------------------------------------------------------- -->
+  <section id="tab-log" hidden>
+    <div class="panel">
+      <h2>All Entries</h2>
+      <div class="row-btns" style="margin-top:0;margin-bottom:14px">
+        <button class="btn secondary" id="exportCsv">⬇️ Export CSV</button>
+        <label class="btn secondary" style="cursor:pointer;display:inline-block">⬆️ Import CSV<input type="file" id="importCsv" accept=".csv" hidden></label>
+        <button class="btn secondary" id="loadSample">Load Sample Data</button>
+        <button class="btn danger" id="wipeAll">Delete All</button>
+      </div>
+      <div id="logTable"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS ---------------------------------------------------------- -->
+  <section id="tab-settings" hidden>
+    <div class="panel">
+      <h2>Assumptions &amp; Targets</h2>
+      <p class="help">Every number in the reports traces back to these settings. Adjust them anytime — reports recalculate instantly.</p>
+
+      <h3>Cost Model</h3>
+      <div class="grid g2">
+        <div>
+          <label>Variable Operating Cost % (of revenue)</label>
+          <input id="s-voc" type="number" min="0" max="100" step="0.5" />
+          <div class="help">Supplies, fuel, card fees, etc. Used for Estimated Net Contribution.</div>
+        </div>
+        <div>
+          <label>Count Tips as Labor Cost?</label>
+          <select id="s-tips"><option value="no">No — tips are customer pass-through</option><option value="yes">Yes — include tips in labor cost</option></select>
+          <div class="help">Default No: labor cost = Total Pay only.</div>
+        </div>
+      </div>
+
+      <h3>Productivity Targets</h3>
+      <div class="grid g3">
+        <div><label>Target Vehicles / Tech / Day</label><input id="s-tgtVeh" type="number" min="1" step="1" /></div>
+        <div><label>Target Revenue / Hour ($)</label><input id="s-tgtRph" type="number" min="1" step="1" /><div class="help">Default ≈ target revenue ÷ 8 hrs.</div></div>
+        <div><label>Target Labor % (max healthy)</label><input id="s-tgtLabor" type="number" min="1" max="100" step="1" /></div>
+      </div>
+
+      <h3>Reference</h3>
+      <div class="grid g3">
+        <div><label>Average Ticket ($)</label><input id="s-ticket" type="number" min="1" step="1" /></div>
+        <div><label>Working Days / Month</label><input id="s-days" type="number" min="1" max="31" step="1" /><div class="help">For monthly projections.</div></div>
+        <div><label>Score Weights V / R / L (%)</label><input id="s-weights" type="text" placeholder="40,35,25" /><div class="help">Vehicles / Rev-per-hr / Labor. Must sum to 100.</div></div>
+      </div>
+
+      <div class="row-btns">
+        <button class="btn" id="saveSettings">Save Settings</button>
+        <button class="btn secondary" id="resetSettings">Reset to Defaults</button>
+        <span id="settingsSaved" class="help" style="align-self:center"></span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>How every number is calculated</h2>
+      <div class="footnote" id="formulaRef"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ============================================================================
+   Genesis Detailing — Technician Performance Reporting
+   All data + settings live in localStorage. No server, no install.
+   ----------------------------------------------------------------------------
+   Single source of truth for every formula lives in the calc() function so the
+   reports are fully auditable. See README.md for the written spec.
+============================================================================ */
+
+const LS_DATA = 'gd_entries_v1';
+const LS_CFG  = 'gd_settings_v1';
+
+const DEFAULTS = {
+  voc: 15,            // Variable Operating Cost % of revenue
+  tipsAsLabor: 'no',  // count tips as labor cost?
+  tgtVeh: 6,          // target vehicles / tech / day
+  tgtRph: 79,         // target revenue / hour ($)  (~6*105/8)
+  tgtLabor: 35,       // target (max healthy) labor %
+  ticket: 105,        // average ticket ($)
+  days: 22,           // working days / month
+  weights: '40,35,25' // vehicles / rev-per-hr / labor weights
+};
+
+/* ---------- storage helpers ------------------------------------------- */
+function getCfg() {
+  const raw = JSON.parse(localStorage.getItem(LS_CFG) || '{}');
+  return Object.assign({}, DEFAULTS, raw);
+}
+function setCfg(c) { localStorage.setItem(LS_CFG, JSON.stringify(c)); }
+function getEntries() { return JSON.parse(localStorage.getItem(LS_DATA) || '[]'); }
+function setEntries(a) { localStorage.setItem(LS_DATA, JSON.stringify(a)); }
+
+/* ---------- formatting ------------------------------------------------- */
+const $ = id => document.getElementById(id);
+const money = n => (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money0 = n => (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 0 });
+const pct = n => (isFinite(n) ? n.toFixed(1) : '0.0') + '%';
+const num = (n, d = 1) => isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+
+/* ============================================================================
+   CORE CALC — the audit-friendly engine. Pass one entry + config, get every
+   derived metric back. Same engine powers daily, weekly and monthly views.
+============================================================================ */
+function calc(e, cfg) {
+  const veh     = +e.vehicles || 0;
+  const revenue = +e.revenue  || 0;
+  const hours   = +e.hours    || 0;
+  const pay     = +e.pay      || 0;
+  const tips    = +e.tips     || 0;
+
+  const laborCost = pay + (cfg.tipsAsLabor === 'yes' ? tips : 0);
+  const voCost    = revenue * (cfg.voc / 100);
+
+  const avgTicket   = veh   ? revenue / veh   : 0;
+  const revPerHour  = hours ? revenue / hours : 0;
+  const revPerVeh   = avgTicket;
+  const effRate     = hours ? laborCost / hours : 0;
+  const laborPct    = revenue ? (laborCost / revenue) * 100 : 0;
+  const grossProfit = revenue - laborCost;
+  const netContrib  = revenue - laborCost - voCost;
+
+  // ---- Productivity score (0-100), weighted blend, each part capped at 125%
+  const [wV, wR, wL] = cfg.weights.split(',').map(x => (+x || 0) / 100);
+  const cap = x => Math.min(x, 1.25);
+  const sVeh   = cap(cfg.tgtVeh   ? veh / cfg.tgtVeh         : 0);
+  const sRev   = cap(cfg.tgtRph   ? revPerHour / cfg.tgtRph  : 0);
+  const sLabor = laborPct > 0 ? cap(cfg.tgtLabor / laborPct) : 1.25; // lower labor% = better
+  const scoreFrac = (sVeh * wV) + (sRev * wR) + (sLabor * wL);
+  const score = Math.round(scoreFrac * 100);
+
+  let rating;
+  if (score >= 100) rating = 'Exceeding Target';
+  else if (score >= 85) rating = 'On Track';
+  else rating = 'Below Target';
+
+  return {
+    veh, revenue, hours, pay, tips, laborCost, voCost,
+    avgTicket, revPerHour, revPerVeh, effRate, laborPct,
+    grossProfit, netContrib, score, rating,
+    parts: { sVeh, sRev, sLabor, wV, wR, wL }
+  };
+}
+
+/* Aggregate several entries into one synthetic "entry" then re-run calc().
+   This keeps weekly/monthly math identical to daily math (auditable). */
+function aggregate(entries) {
+  return entries.reduce((a, e) => ({
+    vehicles: a.vehicles + (+e.vehicles || 0),
+    revenue:  a.revenue  + (+e.revenue  || 0),
+    hours:    a.hours    + (+e.hours    || 0),
+    pay:      a.pay      + (+e.pay      || 0),
+    tips:     a.tips     + (+e.tips     || 0),
+  }), { vehicles: 0, revenue: 0, hours: 0, pay: 0, tips: 0 });
+}
+
+/* Monthly / annual projections from a per-day average */
+function projectFromDaily(avgDailyRevenue, avgDailyLabor, cfg) {
+  const d = cfg.days;
+  const moRev   = avgDailyRevenue * d;
+  const moLabor = avgDailyLabor   * d;
+  const moVoc   = moRev * (cfg.voc / 100);
+  const moProfit = moRev - moLabor;            // gross profit contribution
+  const moNet    = moRev - moLabor - moVoc;    // net contribution
+  return {
+    moRev, moLabor, moProfit, moNet,
+    annRev: moRev * 12, annProfit: moProfit * 12, annNet: moNet * 12
+  };
+}
+
+/* ============================================================================
+   MANAGEMENT COMMENTARY — rule-based, transparent
+============================================================================ */
+function commentary(c, cfg) {
+  const out = [];
+  // Profitability verdict (always first)
+  if (c.netContrib > 0)
+    out.push(`✅ <b>Profitable.</b> After labor and ${cfg.voc}% operating costs, this technician contributed <b>${money(c.netContrib)}</b> in net profit.`);
+  else if (c.grossProfit > 0)
+    out.push(`⚠️ <b>Marginal.</b> Covers labor (gross ${money(c.grossProfit)}) but the ${cfg.voc}% operating load pushes net to <b>${money(c.netContrib)}</b>. Needs more volume or higher tickets.`);
+  else
+    out.push(`🔴 <b>Losing money.</b> Labor (${money(c.laborCost)}) exceeds revenue (${money(c.revenue)}). Gross loss of <b>${money(c.grossProfit)}</b> before any overhead.`);
+
+  // Volume
+  if (c.veh >= cfg.tgtVeh)
+    out.push(`💪 <b>Strong volume:</b> ${c.veh} vehicles meets/beats the ${cfg.tgtVeh}/day target.`);
+  else
+    out.push(`📉 <b>Volume below target:</b> ${c.veh} of ${cfg.tgtVeh} vehicles. Each additional vehicle (~${money0(cfg.ticket)}) lifts profit at a high margin since labor is largely fixed for the day.`);
+
+  // Labor efficiency
+  if (c.laborPct === 0) {
+    // no revenue — skip
+  } else if (c.laborPct <= cfg.tgtLabor)
+    out.push(`🟢 <b>Labor efficient:</b> labor is ${pct(c.laborPct)} of revenue, at/under the ${cfg.tgtLabor}% target.`);
+  else
+    out.push(`🟠 <b>Labor heavy:</b> labor is ${pct(c.laborPct)} of revenue vs a ${cfg.tgtLabor}% target — the day's pay is outrunning the work produced.`);
+
+  // Revenue per hour
+  if (c.revPerHour < cfg.tgtRph && c.hours > 0)
+    out.push(`⏱️ <b>Pace:</b> ${money(c.revPerHour)}/hr is under the ${money0(cfg.tgtRph)}/hr target — look at routing, drive time, or upsells to raise throughput.`);
+  else if (c.hours > 0)
+    out.push(`⚡ <b>Good pace:</b> ${money(c.revPerHour)}/hr at/above the ${money0(cfg.tgtRph)}/hr target.`);
+
+  return out.slice(0, 4);
+}
+
+function ratingPill(rating) {
+  const cls = rating === 'Exceeding Target' ? 'good' : rating === 'On Track' ? 'warn' : 'bad';
+  return `<span class="pill ${cls}">${rating}</span>`;
+}
+function scoreColor(s) { return s >= 100 ? 'var(--green)' : s >= 85 ? 'var(--amber)' : 'var(--red)'; }
+
+/* ============================================================================
+   DAILY REPORT
+============================================================================ */
+function renderDailyReport(entry) {
+  const cfg = getCfg();
+  const c = calc(entry, cfg);
+  const proj = projectFromDaily(c.revenue, c.laborCost, cfg);
+  const comments = commentary(c, cfg);
+
+  return `
+  <div class="report">
+    <div class="rhead">
+      <h2>Technician Daily Performance Report</h2>
+      <div class="sub">${entry.name || '—'} &nbsp;•&nbsp; ${entry.date || '—'}</div>
+    </div>
+    <div class="rbody">
+      <div class="scorewrap" style="margin-bottom:8px">
+        <div>
+          <div class="muted" style="font-size:12px">PRODUCTIVITY SCORE</div>
+          <div class="scorebig" style="color:${scoreColor(c.score)}">${c.score}</div>
+        </div>
+        <div>${ratingPill(c.rating)}<div class="help" style="margin-top:6px;max-width:340px">Blend of vehicles, revenue/hour &amp; labor efficiency (weights ${c.parts.wV*100}/${c.parts.wR*100}/${c.parts.wL*100}).</div></div>
+      </div>
+
+      <div class="section-title">Production</div>
+      <div class="kv"><span class="k">Vehicles Completed</span><span class="v">${c.veh}</span></div>
+      <div class="kv"><span class="k">Revenue Generated</span><span class="v">${money(c.revenue)}</span></div>
+      <div class="kv"><span class="k">Average Ticket</span><span class="v">${money(c.avgTicket)}</span></div>
+
+      <div class="section-title">Labor</div>
+      <div class="kv"><span class="k">Hours Worked (Reg ${num(entry.reg||0)} + OT ${num(entry.ot||0)})</span><span class="v">${num(c.hours)}</span></div>
+      <div class="kv"><span class="k">Labor Cost${cfg.tipsAsLabor==='yes'?' (incl. tips)':''}</span><span class="v">${money(c.laborCost)}</span></div>
+      <div class="kv"><span class="k">Effective Hourly Rate</span><span class="v">${money(c.effRate)}</span></div>
+      <div class="kv"><span class="k">Labor %</span><span class="v" style="color:${c.laborPct<=cfg.tgtLabor?'var(--green)':'var(--red)'}">${pct(c.laborPct)}</span></div>
+
+      <div class="section-title">Efficiency</div>
+      <div class="kv"><span class="k">Revenue Per Hour</span><span class="v">${money(c.revPerHour)}</span></div>
+      <div class="kv"><span class="k">Revenue Per Vehicle</span><span class="v">${money(c.revPerVeh)}</span></div>
+      <div class="kv"><span class="k">Vehicles Per Day</span><span class="v">${c.veh} / ${cfg.tgtVeh} target</span></div>
+
+      <div class="section-title">Profitability</div>
+      <div class="kv"><span class="k">Gross Profit Contribution <span class="muted">(Rev − Labor)</span></span><span class="v" style="color:${c.grossProfit>=0?'var(--green)':'var(--red)'}">${money(c.grossProfit)}</span></div>
+      <div class="kv"><span class="k">Estimated Net Contribution <span class="muted">(− ${cfg.voc}% op cost ${money(c.voCost)})</span></span><span class="v" style="color:${c.netContrib>=0?'var(--green)':'var(--red)'}">${money(c.netContrib)}</span></div>
+
+      <div class="section-title">Scorecard</div>
+      <div class="kv"><span class="k">Productivity Rating</span><span class="v">${c.score} / 100 &nbsp; ${ratingPill(c.rating)}</span></div>
+
+      <div class="section-title">Management Commentary</div>
+      <ul class="commentary">${comments.map(x => `<li>${x}</li>`).join('')}</ul>
+
+      <div class="section-title">If Every Day Looked Like This (Projection)</div>
+      <div class="kv"><span class="k">Monthly Revenue <span class="muted">(× ${cfg.days} days)</span></span><span class="v">${money0(proj.moRev)}</span></div>
+      <div class="kv"><span class="k">Monthly Labor Cost</span><span class="v">${money0(proj.moLabor)}</span></div>
+      <div class="kv"><span class="k">Monthly Profit Contribution</span><span class="v" style="color:${proj.moProfit>=0?'var(--green)':'var(--red)'}">${money0(proj.moProfit)}</span></div>
+      <div class="kv"><span class="k">Annual Revenue Projection</span><span class="v">${money0(proj.annRev)}</span></div>
+      <div class="kv"><span class="k">Annual Profit Projection</span><span class="v" style="color:${proj.annProfit>=0?'var(--green)':'var(--red)'}">${money0(proj.annProfit)}</span></div>
+
+      ${entry.notes ? `<div class="section-title">Notes</div><div class="muted">${escapeHtml(entry.notes)}</div>` : ''}
+    </div>
+  </div>`;
+}
+
+/* ============================================================================
+   WEEKLY REPORT
+============================================================================ */
+function mondayOf(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  const day = (d.getDay() + 6) % 7; // 0 = Monday
+  d.setDate(d.getDate() - day);
+  return d.toISOString().slice(0, 10);
+}
+function addDays(dateStr, n) {
+  const d = new Date(dateStr + 'T00:00:00'); d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+function renderWeekly(weekStart, techFilter) {
+  const cfg = getCfg();
+  const end = addDays(weekStart, 6);
+  let entries = getEntries().filter(e => e.date >= weekStart && e.date <= end);
+  if (techFilter) entries = entries.filter(e => e.name === techFilter);
+
+  if (!entries.length) return `<div class="report"><div class="rbody empty">No entries between ${weekStart} and ${end}.</div></div>`;
+
+  const agg = aggregate(entries);
+  const c = calc(agg, cfg);
+  const days = new Set(entries.map(e => e.date)).size;
+  const vehPerDay = days ? c.veh / days : 0;
+
+  // Ranking by net contribution per technician
+  const byTech = {};
+  entries.forEach(e => {
+    (byTech[e.name] = byTech[e.name] || []).push(e);
+  });
+  const ranking = Object.entries(byTech).map(([name, list]) => {
+    const tc = calc(aggregate(list), cfg);
+    const tDays = new Set(list.map(e => e.date)).size;
+    return { name, ...tc, days: tDays, vehPerDay: tDays ? tc.veh / tDays : 0 };
+  }).sort((a, b) => b.netContrib - a.netContrib);
+
+  const rankRows = ranking.map((t, i) => `
+    <tr>
+      <td>${i + 1}</td><td>${escapeHtml(t.name)}</td>
+      <td class="num">${t.veh}</td>
+      <td class="num">${money0(t.revenue)}</td>
+      <td class="num">${money(t.avgTicket)}</td>
+      <td class="num">${money(t.revPerHour)}</td>
+      <td class="num" style="color:${t.laborPct<=cfg.tgtLabor?'var(--green)':'var(--red)'}">${pct(t.laborPct)}</td>
+      <td class="num" style="color:${t.netContrib>=0?'var(--green)':'var(--red)'}">${money0(t.netContrib)}</td>
+      <td class="num">${t.score}</td>
+    </tr>`).join('');
+
+  return `
+  <div class="report">
+    <div class="rhead">
+      <h2>Weekly Performance Report</h2>
+      <div class="sub">${weekStart} → ${end} &nbsp;•&nbsp; ${techFilter || 'All technicians'} &nbsp;•&nbsp; ${entries.length} entries / ${days} day(s)</div>
+    </div>
+    <div class="rbody">
+      <div class="section-title">Totals</div>
+      <div class="kv"><span class="k">Total Revenue</span><span class="v">${money(c.revenue)}</span></div>
+      <div class="kv"><span class="k">Total Labor Cost</span><span class="v">${money(c.laborCost)}</span></div>
+      <div class="kv"><span class="k">Total Profit Contribution <span class="muted">(Rev − Labor)</span></span><span class="v" style="color:${c.grossProfit>=0?'var(--green)':'var(--red)'}">${money(c.grossProfit)}</span></div>
+      <div class="kv"><span class="k">Estimated Net Contribution</span><span class="v" style="color:${c.netContrib>=0?'var(--green)':'var(--red)'}">${money(c.netContrib)}</span></div>
+
+      <div class="section-title">Per-Vehicle &amp; Efficiency</div>
+      <div class="kv"><span class="k">Average Ticket</span><span class="v">${money(c.avgTicket)}</span></div>
+      <div class="kv"><span class="k">Revenue Per Hour</span><span class="v">${money(c.revPerHour)}</span></div>
+      <div class="kv"><span class="k">Vehicles Completed</span><span class="v">${c.veh}</span></div>
+      <div class="kv"><span class="k">Vehicles Per Day</span><span class="v">${num(vehPerDay)}</span></div>
+      <div class="kv"><span class="k">Labor %</span><span class="v" style="color:${c.laborPct<=cfg.tgtLabor?'var(--green)':'var(--red)'}">${pct(c.laborPct)}</span></div>
+
+      <div class="section-title">Technician Ranking (by Net Contribution)</div>
+      <table>
+        <thead><tr><th>#</th><th>Tech</th><th class="num">Veh</th><th class="num">Revenue</th><th class="num">Avg Tkt</th><th class="num">Rev/Hr</th><th class="num">Labor%</th><th class="num">Net</th><th class="num">Score</th></tr></thead>
+        <tbody>${rankRows}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+/* ============================================================================
+   MONTHLY REPORT
+============================================================================ */
+function renderMonthly(month, techFilter) { // month = "YYYY-MM"
+  const cfg = getCfg();
+  let entries = getEntries().filter(e => (e.date || '').slice(0, 7) === month);
+  if (techFilter) entries = entries.filter(e => e.name === techFilter);
+
+  if (!entries.length) return `<div class="report"><div class="rbody empty">No entries for ${month}.</div></div>`;
+
+  const agg = aggregate(entries);
+  const c = calc(agg, cfg);
+  const daysWorked = new Set(entries.map(e => e.date)).size;
+
+  // Annualize from actual per-day averages over days worked
+  const avgDailyRev   = daysWorked ? c.revenue   / daysWorked : 0;
+  const avgDailyLabor = daysWorked ? c.laborCost / daysWorked : 0;
+  const proj = projectFromDaily(avgDailyRev, avgDailyLabor, cfg);
+
+  // Trend: split month chronologically in half, compare net contribution/day
+  const sorted = [...entries].sort((a, b) => (a.date > b.date ? 1 : -1));
+  const mid = Math.floor(sorted.length / 2);
+  const firstHalf = sorted.slice(0, mid || 1);
+  const secondHalf = sorted.slice(mid || 1);
+  const trend = buildTrend(firstHalf, secondHalf, cfg);
+
+  return `
+  <div class="report">
+    <div class="rhead">
+      <h2>Monthly Performance Report</h2>
+      <div class="sub">${month} &nbsp;•&nbsp; ${techFilter || 'All technicians'} &nbsp;•&nbsp; ${entries.length} entries / ${daysWorked} day(s) worked</div>
+    </div>
+    <div class="rbody">
+      <div class="section-title">Actuals (Month to Date)</div>
+      <div class="kv"><span class="k">Revenue</span><span class="v">${money(c.revenue)}</span></div>
+      <div class="kv"><span class="k">Labor Cost</span><span class="v">${money(c.laborCost)}</span></div>
+      <div class="kv"><span class="k">Profit Contribution <span class="muted">(Rev − Labor)</span></span><span class="v" style="color:${c.grossProfit>=0?'var(--green)':'var(--red)'}">${money(c.grossProfit)}</span></div>
+      <div class="kv"><span class="k">Estimated Net Profit <span class="muted">(− ${cfg.voc}% op cost)</span></span><span class="v" style="color:${c.netContrib>=0?'var(--green)':'var(--red)'}">${money(c.netContrib)}</span></div>
+      <div class="kv"><span class="k">Average Ticket</span><span class="v">${money(c.avgTicket)}</span></div>
+      <div class="kv"><span class="k">Labor %</span><span class="v" style="color:${c.laborPct<=cfg.tgtLabor?'var(--green)':'var(--red)'}">${pct(c.laborPct)}</span></div>
+
+      <div class="section-title">Annualized Run-Rate <span class="muted">(avg day × ${cfg.days} days × 12)</span></div>
+      <div class="kv"><span class="k">Projected Monthly Revenue</span><span class="v">${money0(proj.moRev)}</span></div>
+      <div class="kv"><span class="k">Projected Monthly Profit</span><span class="v" style="color:${proj.moProfit>=0?'var(--green)':'var(--red)'}">${money0(proj.moProfit)}</span></div>
+      <div class="kv"><span class="k">Annualized Revenue</span><span class="v">${money0(proj.annRev)}</span></div>
+      <div class="kv"><span class="k">Annualized Profit Contribution</span><span class="v" style="color:${proj.annProfit>=0?'var(--green)':'var(--red)'}">${money0(proj.annProfit)}</span></div>
+      <div class="kv"><span class="k">Annualized Net Profit</span><span class="v" style="color:${proj.annNet>=0?'var(--green)':'var(--red)'}">${money0(proj.annNet)}</span></div>
+
+      <div class="section-title">Trend Analysis (1st half vs 2nd half of month)</div>
+      <ul class="commentary">${trend.map(t => `<li>${t}</li>`).join('')}</ul>
+    </div>
+  </div>`;
+}
+
+function buildTrend(firstHalf, secondHalf, cfg) {
+  const a = calc(aggregate(firstHalf), cfg);
+  const b = calc(aggregate(secondHalf), cfg);
+  const ad = new Set(firstHalf.map(e => e.date)).size || 1;
+  const bd = new Set(secondHalf.map(e => e.date)).size || 1;
+  const lines = [];
+  const arrow = (later, earlier) => later > earlier ? '⬆️ up' : later < earlier ? '⬇️ down' : '➡️ flat';
+  const dpd = (v, d) => v / d; // per day
+
+  const revA = dpd(a.revenue, ad), revB = dpd(b.revenue, bd);
+  lines.push(`Revenue/day: ${money0(revA)} → ${money0(revB)} (${arrow(revB, revA)} ${pctChange(revA, revB)}).`);
+
+  const netA = dpd(a.netContrib, ad), netB = dpd(b.netContrib, bd);
+  lines.push(`Net contribution/day: ${money0(netA)} → ${money0(netB)} (${arrow(netB, netA)} ${pctChange(netA, netB)}).`);
+
+  lines.push(`Labor %: ${pct(a.laborPct)} → ${pct(b.laborPct)} (${b.laborPct < a.laborPct ? '🟢 improving' : b.laborPct > a.laborPct ? '🔴 worsening' : '➡️ flat'}).`);
+
+  const vA = dpd(a.veh, ad), vB = dpd(b.veh, bd);
+  lines.push(`Vehicles/day: ${num(vA)} → ${num(vB)} (${arrow(vB, vA)}).`);
+  return lines;
+}
+function pctChange(a, b) {
+  if (!a) return '—';
+  const p = ((b - a) / Math.abs(a)) * 100;
+  return (p >= 0 ? '+' : '') + p.toFixed(0) + '%';
+}
+
+/* ============================================================================
+   FORM / CRUD
+============================================================================ */
+let editingId = null;
+
+function readForm() {
+  return {
+    id: editingId || ('e' + Date.now() + Math.random().toString(36).slice(2, 6)),
+    name: $('f-name').value.trim(),
+    date: $('f-date').value,
+    vehicles: $('f-vehicles').value,
+    revenue: $('f-revenue').value,
+    tips: $('f-tips').value,
+    hours: $('f-hours').value,
+    reg: $('f-reg').value,
+    ot: $('f-ot').value,
+    pay: $('f-pay').value,
+    notes: $('f-notes').value.trim()
+  };
+}
+function clearForm() {
+  ['f-name','f-vehicles','f-revenue','f-tips','f-hours','f-reg','f-ot','f-pay','f-notes'].forEach(id => $(id).value = '');
+  $('f-date').value = new Date().toISOString().slice(0, 10);
+  editingId = null;
+  $('editingNote').textContent = '';
+  $('saveBtn').textContent = 'Save & Generate Report';
+}
+function saveEntry() {
+  const e = readForm();
+  if (!e.name) { alert('Enter a technician name.'); return; }
+  if (!e.date) { alert('Pick a date.'); return; }
+  const all = getEntries();
+  const idx = all.findIndex(x => x.id === e.id);
+  if (idx >= 0) all[idx] = e; else all.push(e);
+  setEntries(all);
+  refreshAll();
+  // jump to daily report for this entry
+  $('dailySelect').value = e.id;
+  showTab('daily');
+  $('dailyReport').innerHTML = renderDailyReport(e);
+  clearForm();
+}
+function editEntry(id) {
+  const e = getEntries().find(x => x.id === id);
+  if (!e) return;
+  editingId = id;
+  $('f-name').value = e.name; $('f-date').value = e.date;
+  $('f-vehicles').value = e.vehicles; $('f-revenue').value = e.revenue; $('f-tips').value = e.tips;
+  $('f-hours').value = e.hours; $('f-reg').value = e.reg; $('f-ot').value = e.ot; $('f-pay').value = e.pay;
+  $('f-notes').value = e.notes || '';
+  $('editingNote').textContent = '✏️ Editing existing entry';
+  $('saveBtn').textContent = 'Update & Regenerate';
+  showTab('entry');
+  window.scrollTo(0, 0);
+}
+function deleteEntry(id) {
+  if (!confirm('Delete this entry?')) return;
+  setEntries(getEntries().filter(x => x.id !== id));
+  refreshAll();
+}
+
+/* ============================================================================
+   LOG TABLE
+============================================================================ */
+function renderLog() {
+  const cfg = getCfg();
+  const all = getEntries().sort((a, b) => (a.date < b.date ? 1 : -1));
+  if (!all.length) { $('logTable').innerHTML = `<div class="empty">No entries yet. Add one on the Daily Entry tab, or click “Load Sample Data”.</div>`; return; }
+  const rows = all.map(e => {
+    const c = calc(e, cfg);
+    return `<tr>
+      <td>${e.date}</td><td>${escapeHtml(e.name)}</td>
+      <td class="num">${c.veh}</td><td class="num">${money0(c.revenue)}</td>
+      <td class="num">${num(c.hours)}</td><td class="num">${money0(c.laborCost)}</td>
+      <td class="num" style="color:${c.laborPct<=cfg.tgtLabor?'var(--green)':'var(--red)'}">${pct(c.laborPct)}</td>
+      <td class="num" style="color:${c.netContrib>=0?'var(--green)':'var(--red)'}">${money0(c.netContrib)}</td>
+      <td class="num">${c.score}</td>
+      <td class="noprint">
+        <a href="#" onclick="editEntry('${e.id}');return false">edit</a> ·
+        <a href="#" onclick="deleteEntry('${e.id}');return false">del</a>
+      </td>
+    </tr>`;
+  }).join('');
+  $('logTable').innerHTML = `<table>
+    <thead><tr><th>Date</th><th>Tech</th><th class="num">Veh</th><th class="num">Rev</th><th class="num">Hrs</th><th class="num">Labor</th><th class="num">Labor%</th><th class="num">Net</th><th class="num">Score</th><th class="noprint"></th></tr></thead>
+    <tbody>${rows}</tbody></table>`;
+}
+
+/* ============================================================================
+   DROPDOWNS / SELECTORS
+============================================================================ */
+function refreshSelectors() {
+  const all = getEntries().sort((a, b) => (a.date < b.date ? 1 : -1));
+  // daily entry picker
+  const ds = $('dailySelect');
+  const prev = ds.value;
+  ds.innerHTML = all.map(e => `<option value="${e.id}">${e.date} — ${escapeHtml(e.name)}</option>`).join('') || '<option value="">No entries</option>';
+  if (all.some(e => e.id === prev)) ds.value = prev;
+
+  // technician lists
+  const techs = [...new Set(all.map(e => e.name))].sort();
+  ['weekTech','monthTech'].forEach(id => {
+    const sel = $(id); const p = sel.value;
+    sel.innerHTML = '<option value="">All technicians</option>' + techs.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+    sel.value = p;
+  });
+}
+
+/* ============================================================================
+   SETTINGS UI
+============================================================================ */
+function loadSettingsUI() {
+  const c = getCfg();
+  $('s-voc').value = c.voc; $('s-tips').value = c.tipsAsLabor;
+  $('s-tgtVeh').value = c.tgtVeh; $('s-tgtRph').value = c.tgtRph; $('s-tgtLabor').value = c.tgtLabor;
+  $('s-ticket').value = c.ticket; $('s-days').value = c.days; $('s-weights').value = c.weights;
+  renderFormulaRef();
+}
+function saveSettings() {
+  const w = $('s-weights').value.split(',').map(x => +x.trim());
+  if (w.length !== 3 || Math.round(w[0]+w[1]+w[2]) !== 100) { alert('Score weights must be three numbers summing to 100, e.g. 40,35,25'); return; }
+  const c = {
+    voc: +$('s-voc').value, tipsAsLabor: $('s-tips').value,
+    tgtVeh: +$('s-tgtVeh').value, tgtRph: +$('s-tgtRph').value, tgtLabor: +$('s-tgtLabor').value,
+    ticket: +$('s-ticket').value, days: +$('s-days').value, weights: w.join(',')
+  };
+  setCfg(c);
+  $('settingsSaved').textContent = '✓ Saved — reports updated';
+  setTimeout(() => $('settingsSaved').textContent = '', 2500);
+  refreshAll(); renderFormulaRef();
+}
+
+function renderFormulaRef() {
+  const c = getCfg();
+  $('formulaRef').innerHTML = `
+  <p><b>Definitions</b> — “Labor Cost” = Total Pay${c.tipsAsLabor==='yes'?' + Tips':''}. “Variable Operating Cost” = Revenue × ${c.voc}%.</p>
+  <ol>
+    <li><b>Average Ticket</b> = Revenue ÷ Vehicles</li>
+    <li><b>Revenue per Vehicle</b> = Revenue ÷ Vehicles (same as Average Ticket)</li>
+    <li><b>Revenue per Hour</b> = Revenue ÷ Hours Worked</li>
+    <li><b>Effective Hourly Rate</b> = Labor Cost ÷ Hours Worked</li>
+    <li><b>Labor %</b> = Labor Cost ÷ Revenue × 100 &nbsp;(target ≤ ${c.tgtLabor}%)</li>
+    <li><b>Gross Profit Contribution</b> = Revenue − Labor Cost</li>
+    <li><b>Estimated Net Contribution</b> = Revenue − Labor Cost − (Revenue × ${c.voc}%)</li>
+    <li><b>Productivity Score</b> = ${c.weights.split(',')[0]}% × (Vehicles ÷ ${c.tgtVeh}) + ${c.weights.split(',')[1]}% × (Rev/Hr ÷ ${c.tgtRph}) + ${c.weights.split(',')[2]}% × (${c.tgtLabor}% ÷ Labor%), each term capped at 125%, ×100.
+        <br>&nbsp;&nbsp;Rating: ≥100 Exceeding · 85–99 On Track · &lt;85 Below Target.</li>
+    <li><b>Monthly Revenue</b> = Avg Daily Revenue × ${c.days} working days</li>
+    <li><b>Monthly Labor</b> = Avg Daily Labor × ${c.days}; <b>Monthly Profit</b> = Monthly Revenue − Monthly Labor</li>
+    <li><b>Annual Revenue / Profit</b> = Monthly × 12</li>
+  </ol>
+  <p class="muted">Change any assumption above and every report recalculates. Current model: VOC ${c.voc}%, target ${c.tgtVeh} veh/day, ${money0(c.tgtRph)}/hr, ${c.tgtLabor}% labor, avg ticket ${money0(c.ticket)}, ${c.days} days/mo.</p>`;
+}
+
+/* ============================================================================
+   CSV / SAMPLE / WIPE
+============================================================================ */
+const CSV_HEADERS = ['name','date','vehicles','revenue','hours','reg','ot','pay','tips','notes'];
+function exportCsv() {
+  const all = getEntries();
+  if (!all.length) { alert('No entries to export.'); return; }
+  const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [CSV_HEADERS.join(',')];
+  all.forEach(e => lines.push(CSV_HEADERS.map(h => esc(e[h])).join(',')));
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'genesis-detailing-entries.csv';
+  a.click();
+}
+function importCsv(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const rows = parseCsv(reader.result);
+      const header = rows.shift().map(h => h.trim().toLowerCase());
+      const all = getEntries();
+      rows.filter(r => r.length && r.some(c => c !== '')).forEach(r => {
+        const obj = { id: 'e' + Date.now() + Math.random().toString(36).slice(2, 6) };
+        header.forEach((h, i) => { if (CSV_HEADERS.includes(h)) obj[h] = r[i]; });
+        all.push(obj);
+      });
+      setEntries(all); refreshAll();
+      alert('Imported ' + rows.length + ' rows.');
+    } catch (err) { alert('Could not parse CSV: ' + err.message); }
+  };
+  reader.readAsText(file);
+}
+function parseCsv(text) {
+  const rows = []; let row = [], field = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"' && text[i+1] === '"') { field += '"'; i++; }
+      else if (c === '"') q = false;
+      else field += c;
+    } else {
+      if (c === '"') q = true;
+      else if (c === ',') { row.push(field); field = ''; }
+      else if (c === '\n' || c === '\r') { if (field !== '' || row.length) { row.push(field); rows.push(row); row = []; field = ''; } if (c==='\r'&&text[i+1]==='\n') i++; }
+      else field += c;
+    }
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+function loadSample() {
+  const today = new Date();
+  const d = n => { const x = new Date(today); x.setDate(x.getDate() - n); return x.toISOString().slice(0,10); };
+  const sample = [
+    ['Marcus', 7, 7, 735, 8, 8, 0, 180, 55, 'Two ceramic upgrades'],
+    ['Marcus', 6, 6, 630, 8, 8, 0, 180, 30, ''],
+    ['Marcus', 5, 5, 540, 8.5, 8, 0.5, 195, 20, 'Long drive between jobs'],
+    ['Marcus', 4, 7, 720, 8, 8, 0, 180, 60, ''],
+    ['Tariq', 7, 4, 410, 8, 8, 0, 200, 10, 'New hire, ramping'],
+    ['Tariq', 6, 5, 505, 9, 8, 1, 235, 15, 'OT to finish route'],
+    ['Tariq', 5, 5, 520, 8, 8, 0, 200, 25, ''],
+    ['Tariq', 4, 6, 615, 8, 8, 0, 200, 30, 'Best day yet'],
+    ['Devon', 7, 6, 640, 8, 8, 0, 160, 45, ''],
+    ['Devon', 6, 7, 745, 8, 8, 0, 160, 50, 'Upsold 3 interiors'],
+    ['Devon', 5, 6, 630, 8, 8, 0, 160, 35, ''],
+  ];
+  const all = getEntries();
+  sample.forEach(s => all.push({
+    id: 'e' + Date.now() + Math.random().toString(36).slice(2,6),
+    name: s[0], date: d(s[1]), vehicles: s[2], revenue: s[3],
+    hours: s[4], reg: s[5], ot: s[6], pay: s[7], tips: s[8], notes: s[9]
+  }));
+  setEntries(all); refreshAll();
+  alert('Loaded sample data for 3 technicians.');
+}
+function wipeAll() {
+  if (!confirm('Delete ALL entries permanently? This cannot be undone.')) return;
+  setEntries([]); refreshAll();
+}
+
+/* ============================================================================
+   PASTE ROW
+============================================================================ */
+function loadPasted() {
+  const raw = $('pasteBox').value.trim();
+  if (!raw) return;
+  const parts = raw.split(/\t|,/).map(s => s.trim());
+  const [name, date, veh, rev, hrs, reg, ot, pay, tips] = parts;
+  if (name) $('f-name').value = name;
+  if (date) $('f-date').value = date;
+  if (veh != null) $('f-vehicles').value = veh;
+  if (rev != null) $('f-revenue').value = rev;
+  if (hrs != null) $('f-hours').value = hrs;
+  if (reg != null) $('f-reg').value = reg;
+  if (ot != null) $('f-ot').value = ot;
+  if (pay != null) $('f-pay').value = pay;
+  if (tips != null) $('f-tips').value = tips;
+  $('pasteBox').value = '';
+  alert('Row loaded into the form — review and press Save.');
+}
+
+/* ============================================================================
+   TABS + WIRING
+============================================================================ */
+function showTab(name) {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  ['entry','daily','weekly','monthly','log','settings'].forEach(t => $('tab-' + t).hidden = (t !== name));
+  if (name === 'daily') renderDailyFromSelect();
+  if (name === 'weekly') renderWeeklyFromControls();
+  if (name === 'monthly') renderMonthlyFromControls();
+  if (name === 'log') renderLog();
+  if (name === 'settings') loadSettingsUI();
+}
+function renderDailyFromSelect() {
+  const id = $('dailySelect').value;
+  const e = getEntries().find(x => x.id === id);
+  $('dailyReport').innerHTML = e ? renderDailyReport(e) : `<div class="report"><div class="rbody empty">No entry selected.</div></div>`;
+}
+function renderWeeklyFromControls() {
+  let ws = $('weekStart').value;
+  if (!ws) { ws = mondayOf(new Date().toISOString().slice(0,10)); $('weekStart').value = ws; }
+  else ws = mondayOf(ws);
+  $('weeklyReport').innerHTML = renderWeekly(ws, $('weekTech').value);
+}
+function renderMonthlyFromControls() {
+  let m = $('monthPick').value;
+  if (!m) { m = new Date().toISOString().slice(0,7); $('monthPick').value = m; }
+  $('monthlyReport').innerHTML = renderMonthly(m, $('monthTech').value);
+}
+function refreshAll() {
+  refreshSelectors();
+  if (!$('tab-daily').hidden) renderDailyFromSelect();
+  if (!$('tab-weekly').hidden) renderWeeklyFromControls();
+  if (!$('tab-monthly').hidden) renderMonthlyFromControls();
+  if (!$('tab-log').hidden) renderLog();
+}
+function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---- event listeners -------------------------------------------------- */
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+$('saveBtn').addEventListener('click', saveEntry);
+$('clearForm').addEventListener('click', clearForm);
+$('pasteBtn').addEventListener('click', loadPasted);
+$('dailySelect').addEventListener('change', renderDailyFromSelect);
+$('weekStart').addEventListener('change', renderWeeklyFromControls);
+$('weekTech').addEventListener('change', renderWeeklyFromControls);
+$('monthPick').addEventListener('change', renderMonthlyFromControls);
+$('monthTech').addEventListener('change', renderMonthlyFromControls);
+$('exportCsv').addEventListener('click', exportCsv);
+$('importCsv').addEventListener('change', e => e.target.files[0] && importCsv(e.target.files[0]));
+$('loadSample').addEventListener('click', loadSample);
+$('wipeAll').addEventListener('click', wipeAll);
+$('saveSettings').addEventListener('click', saveSettings);
+$('resetSettings').addEventListener('click', () => { setCfg(Object.assign({}, DEFAULTS)); loadSettingsUI(); refreshAll(); });
+
+/* ---- init ------------------------------------------------------------- */
+clearForm();
+refreshSelectors();
+renderFormulaRef();
+</script>
+</body>
+</html>
